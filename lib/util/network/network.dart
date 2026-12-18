@@ -1,6 +1,5 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 import 'package:dio/dio.dart';
-
-import 'interceptors/log.dart';
 
 class Network {
   static Dio? _dio;
@@ -9,7 +8,6 @@ class Network {
     if(_dio == null){
       _dio = Dio(BaseOptions(
       connectTimeout: Duration(seconds: 5), receiveTimeout: Duration(seconds: 5), sendTimeout: Duration(seconds: 5)));
-      _dio?.interceptors.add(new MyLogInterceptors());
     }
     return _dio!;
   }
@@ -18,8 +16,7 @@ class Network {
     try {
       Response response = await dio.get(url, queryParameters: params);
       return response;
-    } on DioException catch (e) {
-      print(e.toString());
+    } on DioException {
       return null;
     }
   }
@@ -27,7 +24,7 @@ class Network {
     try {
       Response response = await dio.post(url, data: params);
       return response;
-    } on DioException catch (e) {
+    } on DioException {
       return null;
     }
   }

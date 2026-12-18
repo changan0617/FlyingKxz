@@ -1,4 +1,4 @@
-package com.atcumt.kxz;
+package com.atcumt.kdz;
 
 import io.flutter.embedding.android.FlutterActivity;
 

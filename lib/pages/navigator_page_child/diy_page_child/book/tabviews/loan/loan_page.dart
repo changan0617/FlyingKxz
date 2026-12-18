@@ -1,3 +1,4 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -45,6 +46,7 @@ class _LoanPageState extends State<LoanPage>
           if (snapshot.hasData) {
             var searchResult = loanModel.loanEntity?.data?.searchResult;
             var coverUrls = loanModel.coverUrls;
+            if (loanModel.cachedAt!=null && searchResult!.isEmpty)return Center(child:Text('离线记录 · ${loanModel.cachedAt} · 暂无借阅'));
             if (searchResult!.isEmpty) {
               return Center(
                 child: widget.loanType==LoanType.loanCur?Text("当前没有借阅"):Text("借阅历史为空"),
@@ -56,6 +58,7 @@ class _LoanPageState extends State<LoanPage>
                     horizontal: spaceCardMarginRL),
                 child: Column(
                   children: [
+                    if(loanModel.cachedAt!=null)Padding(padding:const EdgeInsets.all(8),child:Text('离线记录 · ${loanModel.cachedAt}')),
                     Expanded(
                       child: SingleChildScrollView(
                         physics: BouncingScrollPhysics(
@@ -82,15 +85,15 @@ class _LoanPageState extends State<LoanPage>
                         ),
                       ),
                     ),
-                    widget.loanType == LoanType.loanCur
+                    loanModel.cachedAt==null && widget.loanType == LoanType.loanCur
                         ? RenewButton(onTap: ()=>renew(),)
                         : Container(),
                   ],
                 ),
               );
             }
-          }else if(snapshot.hasError){
-            return Center(child: FlyText.main40("网络请求失败(X_X)"),);
+          }else if(snapshot.hasError||snapshot.connectionState==ConnectionState.done){
+            return Center(child: FlyText.main40("未获取到借阅记录，请检查登录和校园网"),);
         } else{
             return const Center(
               child: CupertinoActivityIndicator(),

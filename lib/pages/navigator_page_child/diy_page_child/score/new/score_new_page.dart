@@ -1,3 +1,4 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 import 'dart:convert';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -13,7 +14,6 @@ import 'package:flying_kxz/ui/scroll.dart';
 import 'package:provider/provider.dart';
 import '../../../../../ui/ui.dart';
 import '../../../../../util/logger/log.dart';
-import '../../../../../util/security/security.dart';
 import 'model/score_provider.dart';
 import 'utils/score_prefs.dart';
 
@@ -79,8 +79,7 @@ class _ScoreNewPageState extends State<ScoreNewPage> {
     showToast("🎉导入成功！");
     _saveScoreToLocal(result); // 存储成绩数据到本地
     _saveImportTime(); // 存储导入时间到本地
-    Logger.log("Score", "提取,成功",
-        {"info": SecurityUtil.base64Encode(result.toString())});
+    Logger.log("Score", "提取,成功");
   }
 
   @override

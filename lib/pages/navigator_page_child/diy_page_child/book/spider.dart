@@ -1,3 +1,4 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -57,7 +58,7 @@ class BookSpider {
             options: Options(headers: {"jwtOpacAuth": jwtOpacAuth}));
         LoanEntity loanEntity =
             LoanEntity.fromJson(res.data as Map<String, dynamic>);
-        Logger.log("Book", loanType==LoanType.loanCur?"当前借阅":"历史借阅", {"info":loanEntity.data?.searchResult});
+        Logger.log("Book", loanType==LoanType.loanCur?"当前借阅":"历史借阅");
         return loanEntity;
       } else {
         return null;
@@ -73,7 +74,7 @@ class BookSpider {
       var res = await _cumt.dio.post("https://findcumt.libsp.com/find/lendbook/reNew",data: {"loanIds":loanIds},
           options: Options(headers: {"jwtOpacAuth": _jwtOpacAuth}));
       RenewEntity entity = RenewEntity.fromJson(res.data as Map<String, dynamic>);
-      Logger.log("Book", "一键续借", {"info":res.data as Map<String, dynamic>});
+      Logger.log("Book", "一键续借");
       return entity;
     }catch(e){
       print(e);

@@ -41,3 +41,14 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Local-only signing and credential files
+*.jks
+*.keystore
+*.p12
+.env
+.env.*
+**/key.properties
+**/local.properties
+*.apk
+*.aab

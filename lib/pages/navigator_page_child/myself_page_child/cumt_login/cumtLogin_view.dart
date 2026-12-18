@@ -1,13 +1,11 @@
-import 'package:flutter/cupertino.dart';
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 import 'package:flutter/material.dart';
 import 'package:flutter_picker_plus/picker.dart';
-import 'package:flying_kxz/pages/navigator_page.dart';
 import 'package:flying_kxz/util/logger/log.dart';
 import 'package:flying_kxz/ui/ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'cumtLogin_help_page.dart';
-import 'util/login.dart';
 import 'util/util.dart';
 
 class CumtLoginView extends StatefulWidget {
@@ -21,12 +19,20 @@ class _CumtLoginViewState extends State<CumtLoginView> {
   final TextEditingController _passwordController = TextEditingController();
   late ThemeProvider themeProvider;
   CumtLoginAccount cumtLoginAccount = CumtLoginAccount();
+  int _loginAttempt = 0;
 
   @override
   void initState() {
     super.initState();
     _usernameController.text = cumtLoginAccount.username;
     _passwordController.text = cumtLoginAccount.password;
+  }
+
+  @override
+  void dispose() {
+    _usernameController.dispose();
+    _passwordController.dispose();
+    super.dispose();
   }
 
   @override
@@ -148,6 +154,7 @@ class _CumtLoginViewState extends State<CumtLoginView> {
               // },
               onSelected: (account) {
                 setState(() {
+                  _loginAttempt++;
                   cumtLoginAccount = account.clone();
                   account.refreshAccountPrefs();
                   _usernameController.text = cumtLoginAccount.username;
@@ -164,13 +171,20 @@ class _CumtLoginViewState extends State<CumtLoginView> {
                         Expanded(
                           child: Text(
                             "${account.username}"
-                                " ${account.cumtLoginLocation?.name} ${account
-                                .cumtLoginMethod?.name}",
+                                " ${account.cumtLoginLocation.name} ${account.cumtLoginMethod.name}",
                           ),
                         ),
                         IconButton(
                             onPressed: () {
                               CumtLoginAccount.removeList(account);
+                              _loginAttempt++;
+                              if (account == cumtLoginAccount) {
+                                setState(() {
+                                  cumtLoginAccount = CumtLoginAccount();
+                                  _usernameController.text = cumtLoginAccount.username;
+                                  _passwordController.text = cumtLoginAccount.password;
+                                });
+                              }
                               showToast("删除成功");
                               Navigator.of(context).pop();
                             },
@@ -216,14 +230,11 @@ class _CumtLoginViewState extends State<CumtLoginView> {
       );
 
   void _handleLogout(BuildContext context) {
+    _loginAttempt++;
     CumtLogin.logout(account: cumtLoginAccount).then((value) {
+      if (!mounted) return;
       showToast(value);
-      Logger.log("CumtLogin", "注销", {
-        "username": cumtLoginAccount.username,
-        "method": cumtLoginAccount.cumtLoginMethod.name,
-        "location": cumtLoginAccount.cumtLoginLocation.name,
-        "result":value
-      });
+      Logger.log("CumtLogin", "注销");
     });
   }
 
@@ -235,9 +246,14 @@ void _handleLogin(BuildContext context) {
   }
   cumtLoginAccount.username = _usernameController.text.trim();
   cumtLoginAccount.password = _passwordController.text.trim();
-  CumtLogin.login(account: cumtLoginAccount).then((value) {
-    setState(() {
-      if (value == CumtLoginResult.SUCCESS) {
+  final attempt = ++_loginAttempt;
+  final selected = CumtLoginAccount();
+  final account = cumtLoginAccount.clone();
+  CumtLogin.login(account: account).then((value) {
+      if (!mounted || attempt != _loginAttempt || selected != CumtLoginAccount()) return;
+      if (value == CumtLoginResult.SUCCESS || value == CumtLoginResult.LOGGED_IN) {
+        account.refreshAccountPrefs();
+        CumtLoginAccount.addList(account);
         showToast("$value\n（已开启自动登录）");
       } else if(value==CumtLoginResult.LOGIN_LIMIT_EXCEEDED){
         showToast('$value\n请在"用户自助服务系统"下线终端。');
@@ -246,13 +262,7 @@ void _handleLogin(BuildContext context) {
       }else{
         showToast(value);
       }
-    });
-    Logger.log("CumtLogin", "登录", {
-      "username": cumtLoginAccount.username,
-      "method": cumtLoginAccount.cumtLoginMethod.name,
-      "location": cumtLoginAccount.cumtLoginLocation.name,
-      "result":value
-    });
+    Logger.log("CumtLogin", "登录");
   });
 }
 
@@ -310,10 +320,11 @@ void _handleLogin(BuildContext context) {
             fontSize: fontSizeMain40, color: Colors.grey),
         onConfirm: (Picker picker, List value) {
           setState(() {
-            cumtLoginAccount
-                .setCumtLoginLocationByName(picker.getSelectedValues()[0]);
-            cumtLoginAccount
-                .setCumtLoginMethodByName(picker.getSelectedValues()[1]);
+            _loginAttempt++;
+            cumtLoginAccount.cumtLoginLocation =
+                CumtLoginLocationExtension.fromName(picker.getSelectedValues()[0]);
+            cumtLoginAccount.cumtLoginMethod =
+                CumtLoginMethodExtension.fromName(picker.getSelectedValues()[1]);
           });
         }).showModal(context);
   }

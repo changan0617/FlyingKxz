@@ -1,3 +1,4 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 pluginManagement {
     def flutterSdkPath = {
         def properties = new Properties()
@@ -10,6 +11,11 @@ pluginManagement {
     includeBuild("$flutterSdkPath/packages/flutter_tools/gradle")
 
     repositories {
+        // 国内镜像优先（解决依赖下载超时），原源保留作为回退
+        maven { url 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public/' }
+        maven { url 'https://maven.aliyun.com/repository/google' }
+        maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+        maven { url 'https://maven.aliyun.com/repository/central' }
         google()
         mavenCentral()
         gradlePluginPortal()

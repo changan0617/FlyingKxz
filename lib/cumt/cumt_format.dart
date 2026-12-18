@@ -1,3 +1,4 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 import 'package:flying_kxz/pages/navigator_page_child/course_table/components/import_course/import_page.dart';
 import 'package:html/dom.dart';
 import 'package:html/parser.dart' as parser;
@@ -116,8 +117,8 @@ class CumtFormat{
 
               }
             }catch(e){
-              print(e.toString());
-              return null;
+              // 单个格子解析失败不应导致整张课表失败：记录并跳过，继续解析其余格子
+              print("courseCellSkip c=$c r=$r: $e");
             }
           }
         }
@@ -379,7 +380,9 @@ class CumtFormat{
     RegExp expWeek = new RegExp(r"[)](.*)");
     String? week = expWeek.firstMatch(s)!.group(1);
     List<int> weekList = [];
-    var list = week!.split(',');
+    // 教务系统新版会把周次写成"第5周""第13周"，需先去掉"第"字，否则 int.parse 崩溃
+    week = week!.replaceAll("第", "");
+    var list = week.split(',');
     for(var week in list){
       if (week.contains("单")) {
         week = week.replaceAll("(单)", "").replaceAll("周", "");
@@ -448,9 +451,9 @@ class CumtFormat{
     String? type;//正常考试
 
     var document = parser.parse(html);
-    var table = document.body?.querySelector("tbody");
+    var table = document.querySelector("#tabGrid tbody") ?? document.body?.querySelector("tbody");
     if(table?.children==null) return null;
-    for(int i = 1;i<table!.children.length;i++){
+    for(int i = 0;i<table!.children.length;i++){
       var cur = table.children[i];
       courseName = cur.querySelector(r'td[aria-describedby="tabGrid_kcmc"]')?.innerHtml;
       xuefen = cur.querySelector(r'td[aria-describedby="tabGrid_xf"]')?.innerHtml;

@@ -1,3 +1,4 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -14,7 +15,7 @@ import 'bus_model.dart';
 void toSchoolBusPage(BuildContext context) {
   Navigator.push(
       context, CupertinoPageRoute(builder: (context) => SchoolBusPage()));
-  Logger.log('SchoolBus', '进入', {});
+  Logger.log('SchoolBus', '进入');
 }
 
 class SchoolBusPage extends StatefulWidget {

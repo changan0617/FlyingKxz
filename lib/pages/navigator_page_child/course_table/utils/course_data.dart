@@ -1,3 +1,4 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 import 'package:flying_kxz/pages/navigator_page_child/course_table/utils/course_color.dart';
 
 // /{
@@ -21,6 +22,15 @@ class CourseData {
   int? _lessonNum;
   int? _durationNum;
   String? _remark;
+  // 分组标记：编辑模式矩形框选生成的一批课程共享同一 groupId，
+  // 渲染时同组且相邻的卡片无缝合并（仅限这批课，不影响普通课程）
+  String? _groupId;
+
+  String? get groupId => _groupId;
+
+  set groupId(String? value) {
+    _groupId = value;
+  }
 
   set title(String? value) {
     _title = value;
@@ -54,7 +64,8 @@ class CourseData {
       int? weekNum,
       int? lessonNum,
       int? durationNum,
-      String? remark}) {
+      String? remark,
+      String? groupId}) {
     _title = title ?? '';
     _location = location ?? '';
     _teacher = teacher ?? '';
@@ -64,19 +75,21 @@ class CourseData {
     _lessonNum = lessonNum ?? -1;
     _durationNum = durationNum ?? -1;
     _remark = remark ?? '';
+    _groupId = groupId;
     CourseColor(_title??'');
   }
 
   CourseData.fromJson(dynamic json) {
-    _title = json["title"];
-    _location = json["location"];
-    _teacher = json["teacher"];
-    _credit = json["credit"];
+    _title = json["title"]?.toString() ?? '';
+    _location = json["location"]?.toString() ?? '';
+    _teacher = json["teacher"]?.toString() ?? '';
+    _credit = json["credit"]?.toString() ?? '';
     _weekList = json["weekList"] != null ? json["weekList"].cast<int>() : [];
     _weekNum = json["weekNum"];
     _lessonNum = json["lessonNum"];
     _durationNum = json["durationNum"];
-    _remark = json["remark"];
+    _remark = json["remark"]?.toString() ?? '';
+    _groupId = json["groupId"];
     CourseColor(_title??'');
   }
 
@@ -91,6 +104,7 @@ class CourseData {
     map["lessonNum"] = _lessonNum;
     map["durationNum"] = _durationNum;
     map["remark"] = _remark;
+    map["groupId"] = _groupId;
     return map;
   }
 

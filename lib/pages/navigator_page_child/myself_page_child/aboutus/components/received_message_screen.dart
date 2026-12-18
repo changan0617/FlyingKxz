@@ -1,3 +1,5 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
+import 'package:flutter/services.dart';
 
 import 'dart:math' as math; // import this
 
@@ -72,8 +74,16 @@ class ReceivedMessageScreen extends StatelessWidget {
 
   Widget _linkView(BuildContext context,AboutLinkModel linkModel){
     return InkWell(
-      onTap: (){
-        launchUrl(Uri.parse(linkModel.link),mode: LaunchMode.externalApplication);
+      onTap: () async {
+        final number = linkModel.qqNumber;
+        try {
+          if (await launchUrl(Uri.parse(linkModel.link),
+              mode: LaunchMode.externalApplication)) return;
+        } on Exception {
+          // QQ or a browser may be unavailable.
+        }
+        await Clipboard.setData(ClipboardData(text: number ?? linkModel.link));
+        showToast(number == null ? '链接已复制' : '未能打开 QQ，已复制 QQ 号');
       },
       child: FlyContainer(
         padding: EdgeInsets.fromLTRB(spaceCardPaddingRL, spaceCardPaddingTB, spaceCardPaddingRL, spaceCardPaddingTB),
@@ -85,7 +95,7 @@ class ReceivedMessageScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            FlyText.mainTip40(linkModel.link,maxLine: 1,),
+            FlyText.mainTip40(linkModel.qqNumber == null ? linkModel.link : 'QQ：${linkModel.qqNumber}',maxLine: 1,),
             Divider(height: 14,),
             FlyText.title50(linkModel.title,fontWeight: FontWeight.bold,maxLine: 3,),
             SizedBox(height: 8,),

@@ -1,16 +1,16 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 import 'dart:convert';
 
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:dio_cookie_manager/dio_cookie_manager.dart';
 import 'package:flutter/cupertino.dart';
-import 'package:flying_kxz/Model/prefs.dart';
+import 'package:flying_kxz/ui/webview_inapp.dart';
+import 'package:flying_kxz/model/prefs.dart';
 import 'package:flying_kxz/cumt/aes_parser.dart';
 import 'package:flying_kxz/ui/toast.dart';
 import 'package:html/parser.dart' as parser;
 import 'package:url_launcher/url_launcher.dart';
-
-import 'cumt_interceptors.dart';
 
 class Cumt {
   static Cumt? _instance; //单例
@@ -45,11 +45,35 @@ class Cumt {
 
   Future<void> init() async {
     cookieJar = new CookieJar();
-    dio.interceptors.add(new CumtInterceptors());
+    dio.interceptors.clear();
     dio.interceptors.add(new CookieManager(
       cookieJar,
     ));
     isLogin = false;
+  }
+
+  static Future<Cumt?> verifyPortal(String user, String pass) async {
+    final trial = Cumt._internal();
+    await trial.init();
+    try {
+      if (await trial.login(user, pass, persist: false)) return trial;
+    } catch (_) {}
+    trial.dio.close(force: true);
+    return null;
+  }
+
+  void replacePortal(Cumt? trial, String user, String pass) {
+    dio.close(force: true);
+    username = user;
+    password = pass;
+    if (trial != null) {
+      dio = trial.dio;
+      cookieJar = trial.cookieJar;
+      isLogin = true;
+    } else {
+      dio = Cumt._internal().dio;
+      init();
+    }
   }
 
   Future<void> clearCookie() async {
@@ -62,11 +86,11 @@ class Cumt {
 
   //获取登录json数据
   Future<bool> loginCheckGet(BuildContext context,
-      {required String username}) async {
+      {required String username,bool retry=true}) async {
     try {
       //配置dio信息
       var res = await dio.get(
-        "http://authserver.cumt.edu.cn/authserver/checkNeedCaptcha.htl",
+        "https://authserver.cumt.edu.cn/authserver/checkNeedCaptcha.htl",
         queryParameters: {"username": username},
       );
       Map<String, dynamic> map = jsonDecode(res.toString());
@@ -78,16 +102,20 @@ class Cumt {
               "http://authserver.cumt.edu.cn/retrieve-password/accountActivation/index.html"));
         });
       } else if (map['isNeed'] != null && map['isNeed']) {
-        showToast(
-            "QAQ\n\n检测到您登录失败次数过多\n\n"
-            "融合门户网站出现验证码\n\n"
-            "需要您在该网站\"成功登录一次\"以取消验证码\n\n"
-            "12秒钟后将跳转至登录页面",
-            duration: 13);
-        Future.delayed(Duration(seconds: 12), () {
-          launchUrl(
-              Uri.parse("http://authserver.cumt.edu.cn/authserver/login"));
-        });
+        if(!context.mounted)return false;
+        if(!retry){
+          showToast('学校仍要求验证，请稍后重新登录');
+          return false;
+        }
+        final done=await Navigator.push<bool>(context,CupertinoPageRoute(builder:(page)=>FlyWebViewInApp(
+          title:'学校身份验证',
+          initialUrl:'https://authserver.cumt.edu.cn/authserver/login',
+          autoLogin:false,
+          stackChildren:[Positioned(left:16,right:16,bottom:24,child:SafeArea(child:CupertinoButton.filled(
+            onPressed:()=>Navigator.pop(page,true),child:const Text('已完成验证，重新检查'))))]
+        )));
+        if(done!=true||!context.mounted)return false;
+        return loginCheckGet(context,username:username,retry:false);
       } else {
         return true;
       }
@@ -101,13 +129,14 @@ class Cumt {
 
   // 在每个需要融合门户的请求前都要调用一次
   Future<bool> loginDefault() async {
-    return await login(this.username, this.password);
+    if (username.isEmpty || password.isEmpty) return false;
+    return await login(username, password, persist: false);
   }
 
   // 登录一卡通服务中心，需要在获取校园卡余额以及消费记录前调用一次
   Future<String> loginYkt() async {
     try {
-      await loginDefault();
+      if (!await loginDefault()) return '';
       var url =
           "https://yktm.cumt.edu.cn/berserker-auth/cas/login/wisedu?targetUrl=https%3A//yktm.cumt.edu.cn/plat-pc/%3Fname%3DloginTransit";
       Response res;
@@ -135,7 +164,8 @@ class Cumt {
   }
 
   // 登录融合门户
-  Future<bool> login(String username, String password) async {
+  Future<bool> login(String username, String password,
+      {bool persist = true}) async {
     if (isLogin) {
       return true;
     }
@@ -146,7 +176,8 @@ class Cumt {
           options: Options(
             followRedirects: true,
           ));
-      if (res.toString().length > 35000) {
+      // 注意：学校认证服务器改版后返回页面精简（约 16KB），旧阈值 35000 会导致永远登录失败
+      if (res.toString().length > 5000) {
         //解析并登录
         var document = parser.parse(res.data);
         var pwdSalt = document.body
@@ -197,17 +228,20 @@ class Cumt {
               duration: 5);
           return false;
         }
-        var res2 = await dio.get(loginResponse.headers.value('location')!,
+        final result = await dio.get(loginResponse.headers.value('location')!,
             options: Options(followRedirects: false));
+        if ((result.statusCode ?? 500) >= 400) return false;
         isLogin = true;
-        Prefs.username = username;
-        Prefs.password = password;
+        if (persist) {
+          this.username = Prefs.username = username;
+          this.password = Prefs.password = password;
+        }
         debugPrint("登录融合门户成功");
         return true;
       } else {
         return false;
       }
-    } on DioError catch (e) {
+    } catch (_) {
       return false;
     }
   }
@@ -263,8 +297,7 @@ class Cumt {
 
   // 注销
   Future<void> logout() async {
-    var res = await dio.get('http://portal.cumt.edu.cn/portal/sso/logout');
-    print(res.toString());
+    await dio.get('http://portal.cumt.edu.cn/portal/sso/logout');
   }
 
   //获取姓名手机号
@@ -301,34 +334,7 @@ class Cumt {
     return result;
   }
 
-  Future<String> _pwdAes(String password, String salt) async {
-    try {
-      String result = pwdAes(password, salt);
-      return result;
-    } catch (e) {
-      try {
-        Response response;
-        var queryParameters = {'pwd': password, 'salt': salt};
-        // 旧接口：https://service-0gxixtbh-1300058565.sh.apigw.tencentcs.com/release/password
-        response = await Dio().get('https://aes.atcumt.com/password',
-            queryParameters: queryParameters);
-        if (response.statusCode == 200) {
-          return response.data;
-        }
-      } on DioError catch (e) {
-        print(e.response.toString());
-      }
-    }
-    return '';
-  }
+  Future<String> _pwdAes(String password, String salt) async =>
+      pwdAes(password, salt);
 
-  void printCookies(String url) async {
-    print('打印cookie 来自  ' + url);
-    var cookies = await cookieJar.loadForRequest(Uri.parse(url));
-    if (cookies != null) {
-      for (var cookie in cookies) {
-        print('   ' + cookie.toString());
-      }
-    }
-  }
 }

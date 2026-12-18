@@ -1,7 +1,8 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 
 import 'dart:convert';
 
-import 'package:flying_kxz/Model/prefs.dart';
+import 'package:flying_kxz/model/prefs.dart';
 
 class ScoreMap{
   static late Map<String,dynamic> data;

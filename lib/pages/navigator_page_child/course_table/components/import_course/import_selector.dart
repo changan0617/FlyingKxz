@@ -1,3 +1,4 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flying_kxz/pages/navigator_page_child/course_table/components/import_course/course_date_picker.dart';
@@ -45,16 +46,13 @@ class _ImportSelectorState extends State<ImportSelector> {
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(borderRadiusValue)),
       builder: (BuildContext context) {
-        return CourseAddView();
+        return CourseAddView(maxLesson: courseProvider.maxLesson);
       },
     );
     if (newCourseDataList == null) return;
-    for (var newCourseData in newCourseDataList) {
-      courseProvider.add(newCourseData);
-    }
+    courseProvider.addAll(newCourseDataList);
     showToast("🎉添加成功！");
-    Logger.log("Course", "添加,成功",
-        {'info': newCourseDataList.map((e) => e.toJson()).toList()});
+    Logger.log("Course", "添加,成功");
     Navigator.of(context).pop();
   }
 
@@ -119,3 +117,4 @@ class _ImportSelectorState extends State<ImportSelector> {
     );
   }
 }
+

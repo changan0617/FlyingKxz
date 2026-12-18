@@ -1,3 +1,4 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 
 
 import 'dart:core';
@@ -12,6 +13,21 @@ import 'package:shared_preferences/shared_preferences.dart';
 class Prefs{
 
   static SharedPreferences? prefs;
+  static bool get localMode=>prefs?.getBool('localMode')==true;
+  static Future<void> forgetPortal()async{
+    await prefs!.setBool('localMode',true);
+    for(final key in [_username,_password,_name,_phone,_college,_className,_token,_cardNum,_balance,_balanceHis,
+      _balanceRequestDate,_balanceRequestHisDate,_power,_powerMax,_powerBuilding,_powerRoomid,
+      _powerRequestDate,_courseIcsUrl,_courseIcsDate,...prefs!.getKeys().where((k)=>k.startsWith('loanCache.'))]){
+      await prefs!.remove(key);
+    }
+  }
+  static Future<void> clearJwPassword() async {
+    await prefs!.remove(_passwordJw);
+  }
+  static Future<void> forgetJw()async{
+    await prefs!.remove(_usernameJw);await prefs!.remove(_passwordJw);
+  }
   static String _username = 'username';//用户名
   static String _password = 'password4';//密码
   static String _usernameJw = 'usernameJw';//密码

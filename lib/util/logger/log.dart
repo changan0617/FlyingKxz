@@ -1,27 +1,9 @@
-import 'dart:convert';
-import 'dart:io';
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
+import 'package:flutter/foundation.dart';
 
-import 'package:flying_kxz/util/network/network.dart';
-
-import '../../Model/global.dart';
-import '../../Model/prefs.dart';
-import 'data.dart';
-export 'data.dart';
-
+/// 仅在调试构建中记录页面和操作名。这里不接收业务数据，也不进行网络上报。
 class Logger {
-  static Future<void> log(
-      String page, String action, Map<String, dynamic> data,) async {
-    LoggerData info = LoggerData(
-      username: Prefs.username ?? '',
-      action: action??"",
-      data: jsonEncode(data)??"",
-      page: page??"",
-      name: Prefs.name??"",
-      platform: Platform.operatingSystem??"",
-      version: Global.curVersion??"",
-    );
-    print(info.toJson());
-    Network.post("http://118.195.147.37:5000/admin/action_new",
-        params: info.toJson());
+  static void log(String page, String action) {
+    if (kDebugMode) debugPrint('[$page] $action');
   }
 }

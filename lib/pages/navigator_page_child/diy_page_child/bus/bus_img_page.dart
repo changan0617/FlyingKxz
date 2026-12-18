@@ -1,3 +1,4 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 
 //跳转到当前页面
 import 'package:flutter/cupertino.dart';
@@ -9,7 +10,7 @@ import '../../../../util/logger/log.dart';
 void toBusImagePage(BuildContext context) {
   Navigator.push(
       context, CupertinoPageRoute(builder: (context) => SchoolCalendarPage()));
-  Logger.log('SchoolBus', '查看校车图片',{});
+  Logger.log('SchoolBus', '查看校车图片');
 }
 
 class SchoolCalendarPage extends StatelessWidget {

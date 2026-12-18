@@ -1,3 +1,4 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 //跳转到当前页面
 
 import 'package:flutter/cupertino.dart';
@@ -13,7 +14,7 @@ import '../../../../util/logger/log.dart';
 void toCumtLoginHelpPage(BuildContext context) {
   Navigator.push(
       context, CupertinoPageRoute(builder: (context) => CumtLoginHelpPage()));
-  Logger.log('CumtLoginHelp', '进入', {});
+  Logger.log('CumtLoginHelp', '进入');
 }
 
 class CumtLoginHelpPage extends StatefulWidget {

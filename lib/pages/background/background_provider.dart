@@ -1,8 +1,9 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 import 'dart:io';
 
 import 'package:flutter/cupertino.dart';
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
-import 'package:flying_kxz/Model/prefs.dart';
+
+import 'package:flying_kxz/model/prefs.dart';
 import 'package:flying_kxz/ui/toast.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
@@ -14,32 +15,41 @@ class BackgroundProvider extends ChangeNotifier {
 
   static String? backgroundPath;
 
-  late Directory documentDirectory;
-
+  List<String> get recent =>
+      Prefs.prefs?.getStringList('background.recent') ?? [];
   String get getBackgroundPath {
-    if (backgroundPath == null) {
-      String? prefsPath = Prefs.prefs?.getString(_backgroundImagePrefsStr);
-      if (prefsPath != null) {
-        documentDirectory = Directory("${documentDirectory.path}/background/");
-        if(documentDirectory.existsSync()){
-          List<FileSystemEntity> entities = documentDirectory.listSync();
-          for(var entity in entities){
-            if(entity.path.contains("background_image")){
-              backgroundPath = entity.path;
-              break;
-            }
-          }
-        }else{
-          backgroundPath = "images/background.png";
-        }
-      } else {
-        backgroundPath = "images/background.png";
-      }
-    }
-    return backgroundPath!;
+    final path = Prefs.prefs?.getString(_backgroundImagePrefsStr);
+    return backgroundPath ??= path != null && File(path).existsSync()
+        ? path
+        : 'images/background.png';
   }
 
-  Future<void> precacheBackground(BuildContext context)async{
+  Future<void> selectBackground(String path) async {
+    if (!await File(path).exists()) {
+      showToast('背景文件不存在');
+      return;
+    }
+    final old = getBackgroundPath;
+    final paths =
+        {path, if (old != 'images/background.png') old, ...recent}.toList();
+    await Prefs.prefs!.setString(_backgroundImagePrefsStr, path);
+    await Prefs.prefs!
+        .setStringList('background.recent', paths.take(3).toList());
+    backgroundPath = path;
+    notifyListeners();
+    final root = Directory(
+        '${(await getApplicationDocumentsDirectory()).path}/background');
+    for (final extra in paths.skip(3)) {
+      final file = File(extra);
+      if (file.parent.path == root.path &&
+          file.uri.pathSegments.last.startsWith('background_image') &&
+          await file.exists()) {
+        await file.delete();
+      }
+    }
+  }
+
+  Future<void> precacheBackground(BuildContext context) async {
     if (getBackgroundPath != "images/background.png") {
       if (await File(getBackgroundPath).exists()) {
         await precacheImage(new FileImage(File(getBackgroundPath)), context);
@@ -49,25 +59,14 @@ class BackgroundProvider extends ChangeNotifier {
     }
   }
 
-  init() async {
-    documentDirectory = (await getApplicationDocumentsDirectory());
-  }
-
-  BackgroundProvider() {
-    init();
-  }
-
   void setBackgroundImage() async {
-    try{
+    try {
       XFile? pickedImage = await _pickImage();
       if (pickedImage != null) {
         String imagePath = await _copyImageToStorage(pickedImage.path);
-        backgroundPath = imagePath;
-        Prefs.prefs?.setString(_backgroundImagePrefsStr, imagePath);
-        showToast("🎉更换成功！");
-        notifyListeners();
+        await selectBackground(imagePath);
       }
-    }catch(e){
+    } catch (e) {
       showToast("😭更换失败～\n${e.toString()}");
     }
   }
@@ -84,41 +83,20 @@ class BackgroundProvider extends ChangeNotifier {
     Directory appDocumentsDirectory = await getApplicationDocumentsDirectory();
     String directoryPath = '${appDocumentsDirectory.path}/background';
     await _createFolderIfNotExists(directoryPath);
-    await _deleteFolderContents(directoryPath);
-    String fileExtension = imagePath.split('.').last; // 获取原始文件的扩展名
-    String newImagePath =
-        '$directoryPath/background_image${DateTime.now().toString()}.$fileExtension'; // 使用统一的文件名和原始扩展名
-    // 删除上一个背景图片
-    File previousImageFile = File(newImagePath);
-    if (await previousImageFile.exists()) {
-      await previousImageFile.delete();
-    }
-    // 复制新的图片到文档目录
-    File imageFile = File(imagePath);
-    await imageFile.copy(newImagePath);
-    return newImagePath;
-  }
-
-  Future<void> _deleteFolderContents(String folderPath) async {
-    Directory folder = Directory(folderPath);
-    if (await folder.exists()) {
-      List<FileSystemEntity> contents = folder.listSync();
-      for (FileSystemEntity file in contents) {
-        if (file is File) {
-          await file.delete();
-        } else if (file is Directory) {
-          await _deleteFolderContents(file.path);
-          await file.delete();
-        }
-      }
-    }
+    final dest =
+        '$directoryPath/background_image${DateTime.now().microsecondsSinceEpoch}.${imagePath.split('.').last}';
+    await File(imagePath).copy(dest);
+    return dest;
   }
 
   Future<XFile?> _pickImage() async {
     final imagePicker = ImagePicker();
     try {
-      final pickedImage =
-          await imagePicker.pickImage(source: ImageSource.gallery);
+      final pickedImage = await imagePicker.pickImage(
+          source: ImageSource.gallery,
+          maxWidth: 2160,
+          maxHeight: 3200,
+          imageQuality: 88);
       return pickedImage;
     } catch (e) {
       showToast("不支持该图片格式\n${e.toString()}");

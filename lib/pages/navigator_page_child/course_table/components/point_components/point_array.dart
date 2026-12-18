@@ -1,3 +1,4 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 
 
 import 'package:flutter/cupertino.dart';
@@ -42,8 +43,8 @@ class _PointArrayState extends State<PointArray> {
   Widget _point(int index){
     double size = widgetWidth/4;
     return Container(
-      width: index==courseProvider.curWeek?size*1.5:size,
-      height: index==courseProvider.curWeek?size*1.5:size,
+      width: index==courseProvider.curWeek?size*1.9:size,
+      height: index==courseProvider.curWeek?size*1.9:size,
       decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(100),
           color: index==courseProvider.curWeek?widget.colorFirst: widget.colorSecond

@@ -1,3 +1,5 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
+import '../power/power_charge_page.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -11,7 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 void toBalancePage(BuildContext context) {
   Navigator.push(
       context, CupertinoPageRoute(builder: (context) => BalancePage()));
-  Logger.log('Balance', '进入', {});
+  Logger.log('Balance', '进入');
 }
 
 class BalancePage extends StatefulWidget {
@@ -30,7 +32,12 @@ class _BalancePageState extends State<BalancePage> {
         content: Wrap(
           runSpacing: spaceCardPaddingTB,
           children: [
-            FlyTitle("充值方法"),
+            FlyTitle("校园卡充值"),
+            FilledButton(onPressed:(){
+              Navigator.pop(context);
+              Navigator.push(context,CupertinoPageRoute(builder:(_)=>const PowerChargePage(card:true)));
+            },child:const Text('打开校园卡充值页面')),
+            const Text('也可通过以下渠道充值'),
             FlyText.title45(
               '中国银行APP ->\n生活 ->\n更多 ->\n乐知校园',
               maxLine: 10,

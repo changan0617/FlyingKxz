@@ -1,8 +1,9 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flying_kxz/Model/prefs.dart';
+import 'package:flying_kxz/model/prefs.dart';
 import 'package:flying_kxz/ui/config.dart';
 
 class ThemeProvider extends ChangeNotifier {
@@ -20,14 +21,58 @@ class ThemeProvider extends ChangeNotifier {
 
   static final int _colorDefaultValue = 4278240425;
 
+  bool get softGlass => Prefs.prefs?.getBool('theme.softGlass') ?? true;
+  set softGlass(bool enabled) {
+    if (enabled == softGlass) return;
+    Prefs.prefs?.setBool('theme.softGlass',enabled);
+    notifyListeners();
+  }
+
   bool get simpleMode => _simpleMode;
 
-  ThemeMode get themeMode => _themeMode;
+  // 固定玻璃效果，忽略旧版本保存的滑条值。
+  double get glassBlur => 3.0;
+  double get glassRimWidth => 0.0;
+  double get glassRimAlpha => 0.38;
+  double get glassHalo => 0.0;
+  double get glassHaloSize => 50.0;
+  double get glassWash => 0.15;
+  double get glassShadow => 1.0;
+  double get cardOpacity => 1.0;
+  double get cardShine => 0.0;
+  double get cardShade => 0.0;
+  double get cardBorder => 0.0;
+
+  /// 底栏拖动的跟手弹簧
+  double get navFollowStiffness => 100.0;
+  double get navFollowDamping => 50.0;
+
+  /// 底栏松手后的回弹弹簧
+  double get navReleaseStiffness => 465.0;
+  double get navReleaseDamping => 54.0;
+
+  /// 胶囊随速度拉伸的强度
+  double get navStretch => 0.045;
+
+  /// 拖出首/末项时的橡皮筋阻尼（越大越难拖）
+  double get navRubber => 2.44;
+
+  /// 页面左右滑动时长（毫秒）
+  double get navSlideMs => 315.0;
+
+  bool get followSystem=>Prefs.prefs?.getBool('theme.system')??false;
+  set followSystem(bool value){
+    Prefs.prefs?.setBool('theme.system',value);
+    notifyListeners();
+  }
+  ThemeMode get themeMode => followSystem?ThemeMode.system:_themeMode;
 
   bool get darkMode => _darkMode;
 
   double get transBack => _transBack;
 
+  bool get aqua => Prefs.prefs?.getBool('theme.aqua') ?? false;
+  set aqua(bool enabled){Prefs.prefs?.setBool('theme.aqua',enabled);notifyListeners();}
   double get blurBack => _blurBack;
 
   double get transCard => _transCard;
@@ -40,7 +85,7 @@ class ThemeProvider extends ChangeNotifier {
     "darkMode": false,
     "simpleMode": false,
     "transBack": 0.25,
-    "blurBack": 8.0,
+    "blurBack": 0.0,
     "transCard": 0.1,
     "colorMain": _colorDefaultValue
   };
@@ -125,6 +170,7 @@ class ThemeProvider extends ChangeNotifier {
   }
 
   set simpleMode(bool value) {
+    Prefs.prefs?.setBool('theme.system',false);
     _simpleMode = value;
     if (_simpleMode) {
       _changeTheme(_lightDefault);
@@ -136,6 +182,7 @@ class ThemeProvider extends ChangeNotifier {
   }
 
   set darkMode(bool value) {
+    Prefs.prefs?.setBool('theme.system',false);
     _darkMode = value;
     if (darkMode) {
       _changeTheme(_darkDefault);

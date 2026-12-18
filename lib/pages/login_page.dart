@@ -1,3 +1,4 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 //登录页面 是进入App的第一个页面
 import 'dart:ui';
 
@@ -5,7 +6,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flying_kxz/Model/prefs.dart';
+import 'package:flying_kxz/model/prefs.dart';
 import 'package:flying_kxz/pages/navigator_page.dart';
 import 'package:flying_kxz/pages/privacy.dart';
 import 'package:flying_kxz/ui/animated.dart';
@@ -13,7 +14,6 @@ import 'package:flying_kxz/ui/ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../cumt/cumt.dart';
-import 'app_upgrade.dart';
 
 //跳转到当前页面
 void toLoginPage(BuildContext context) async {
@@ -33,14 +33,10 @@ class _LoginPageState extends State<LoginPage> {
   TextEditingController _passWordController = new TextEditingController();
   late String _username; //账号
   late String _password; //密码
+  bool _obscurePassword = true; //密码是否隐藏（小眼睛切换）
   GlobalKey<FormState> _formKey = GlobalKey<FormState>(); //表单状态
   bool _loading = false;
   int loginCount = 1; //登陆次数,>=3则特别提示
-  @override
-  void initState() {
-    super.initState();
-    checkUpgrade(context);
-  }
 
   //用户登录
   _loginHandler() async {
@@ -194,7 +190,8 @@ class _LoginPageState extends State<LoginPage> {
           '融合门户密码(默认身份证后6位）',
           _passWordController,
           onSaved: (String? value) => _password = value ?? '',
-          obscureText: true,
+          obscureText: _obscurePassword,
+          showVisibilityToggle: true,
         ),
         SizedBox(
           height: fontSizeMini38 * 5,
@@ -210,6 +207,7 @@ class _LoginPageState extends State<LoginPage> {
     TextEditingController controller, {
     FormFieldSetter<String>? onSaved,
     bool obscureText = false,
+    bool showVisibilityToggle = false,
   }) =>
       Container(
         padding: EdgeInsets.fromLTRB(spaceCardPaddingRL * 1.4,
@@ -230,6 +228,21 @@ class _LoginPageState extends State<LoginPage> {
                 fontSize: fontSizeMain40, color: Colors.white.withOpacity(0.8)),
             border: InputBorder.none, //下划线
             hintText: hintText, //点击后显示的提示语
+            // 小眼睛：点一下切换密码显示/隐藏
+            suffixIcon: showVisibilityToggle
+                ? IconButton(
+                    icon: Icon(
+                      obscureText ? Icons.visibility_off : Icons.visibility,
+                      color: Colors.white,
+                      size: fontSizeMain40 * 1.2,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _obscurePassword = !_obscurePassword;
+                      });
+                    },
+                  )
+                : null,
           ),
           onSaved: onSaved,
         ),

@@ -1,3 +1,4 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 plugins {
     id "com.android.application"
     id "kotlin-android"
@@ -10,8 +11,8 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }
 android {
-    namespace = "com.atcumt.kxz"
-    compileSdk = flutter.compileSdkVersion
+    namespace = "com.atcumt.kdz"
+    compileSdk = 35  // 插件 flutter_plugin_android_lifecycle 要求 SDK 35
 //    ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -25,7 +26,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.atcumt.kxz"
+        applicationId = "com.atcumt.kdz"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -45,9 +46,8 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.release
+            // 暂用 debug 签名以便打出 release 性能测试包（原正式签名配置见上方 signingConfigs.release）
+            signingConfig = signingConfigs.debug
         }
     }
 }

@@ -1,6 +1,6 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 import 'dart:convert';
 
-import '../../../../Model/global.dart';
 
 /// status : 200
 /// msg : "抓取成功"
@@ -14,7 +14,14 @@ class ExamData {
   int? year;
   int? month;
   int? day;
-  bool out = false;
+  DateTime get date => DateTime(year ?? 0, month ?? 0, day ?? 0);
+
+  // 只比较日历日期，不将当前时分秒或夏令时差计入倒计时。
+  int daysUntil(DateTime today) => DateTime.utc(year ?? 0, month ?? 0, day ?? 0)
+      .difference(DateTime.utc(today.year, today.month, today.day))
+      .inDays;
+
+  bool get out => daysUntil(DateTime.now()) < 0;
   bool diy = false;
   ExamData({
     this.courseName,
@@ -25,13 +32,32 @@ class ExamData {
     this.day,
     this.diy = false
   }) {
-    year =  year??int.tryParse(dateTime?.substring(0,4)??'');
-    month = month??int.tryParse(dateTime?.substring(5,7)??'');
-    day =  day??int.tryParse(dateTime?.substring(8,10)??'');
-    DateTime examDateTime = DateTime(year??0, month??0, day??0,);
-    int? timeLeftInt = examDateTime.difference(Global.nowDate).inDays + 1;
-    if (timeLeftInt < 0) out = true;
+    final parts = RegExp(r'^(\d{4})-(\d{1,2})-(\d{1,2})').firstMatch(dateTime ?? '');
+    if (parts != null) {
+      year ??= int.parse(parts[1]!);
+      month ??= int.parse(parts[2]!);
+      day ??= int.parse(parts[3]!);
+    }
   }
+  // 保留首次出现的记录。手动编辑可能去掉日期前导零，时间段仍须一致。
+  static int mergeDuplicates(List<ExamData?> exams) {
+    final seen = <String>{};
+    final before = exams.length;
+    final datePrefix = RegExp(r'^(\d{4})-(\d{1,2})-(\d{1,2})(.*)$');
+    exams.removeWhere((exam) {
+      if (exam == null) return false;
+      final name = exam.courseName?.trim() ?? '';
+      final room = exam.location?.trim() ?? '';
+      final match = datePrefix.firstMatch(exam.dateTime?.trim() ?? '');
+      if (name.isEmpty || match == null) return false;
+      return !seen.add(jsonEncode([
+        name, room, match[1], int.parse(match[2]!), int.parse(match[3]!),
+        match[4]!.trim(),
+      ]));
+    });
+    return before - exams.length;
+  }
+
   static String? examJsonEncode(List<ExamData?> list) {
     var l = [];
     for (var item in list) {

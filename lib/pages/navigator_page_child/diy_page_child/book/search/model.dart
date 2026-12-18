@@ -1,3 +1,4 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 import 'dart:convert';
 
 import 'package:flutter/cupertino.dart';
@@ -20,7 +21,7 @@ class BookSearchModel {
       );
       //Json解码为Map
       entity = BookSearchEntity.fromJson(res?.data as Map<String, dynamic>);
-      Logger.log("Book", "查询", {"book":book,"page":page,"result":res?.data as Map<String, dynamic>});
+      Logger.log("Book", "查询");
       return entity;
     } catch (e) {
       print(e.toString());

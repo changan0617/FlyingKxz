@@ -1,6 +1,6 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 import 'dart:convert';
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter/cupertino.dart';
 import 'locations.dart';
 import 'package:dio/dio.dart';
 import 'account.dart';
@@ -43,14 +43,11 @@ class CumtLogin {
 
   //自动登录
   static Future<String> autoLogin({required CumtLoginAccount account}) async {
-    final connectivityResult = await (Connectivity().checkConnectivity());
+    if (account.isEmpty) return "账号为空";
+    final connectivityResult = await Connectivity().checkConnectivity();
+    if (account != CumtLoginAccount()) return "";
     if (connectivityResult.contains(ConnectivityResult.wifi)) {
-      if (!account.isEmpty) {
-        var res = await login(account: account);
-        return res;
-      }else{
-        return "账号为空";
-      }
+      return login(account: account);
     } else if (connectivityResult.contains(ConnectivityResult.mobile)) {
       return CumtLoginResult.MOBILE_ERROR;
     } else {
@@ -98,13 +95,8 @@ class CumtLogin {
         'user_password':account.password
       });
       Map<String, dynamic> map = jsonDecode(res.toString().substring(1, res.toString().length - 1));
-      var result = _handleLoginResult(map);
-      if (result == CumtLoginResult.SUCCESS ||
-          result == CumtLoginResult.LOGGED_IN) {
-        CumtLoginAccount.addList(account);
-        account.refreshAccountPrefs();
-      }
-      return result;
+      // 网络回调不写入账号。仅由当前的手动登录操作确认并保存选择。
+      return _handleLoginResult(map);
     } catch (e) {
       return CumtLoginResult.NETWORK_ERROR;
     }

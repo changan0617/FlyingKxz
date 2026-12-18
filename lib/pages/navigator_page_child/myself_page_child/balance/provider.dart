@@ -1,3 +1,4 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 //获取校园卡余额
 import 'dart:convert';
 
@@ -10,12 +11,18 @@ import 'package:flying_kxz/util/logger/log.dart';
 
 import 'package:flying_kxz/ui/ui.dart';
 
-import '../../../../Model/prefs.dart';
+import '../../../../model/prefs.dart';
 import '../../../navigator_page.dart';
 
 enum BalanceRequestType { Balance, BalanceHis }
 
 class BalanceProvider extends ChangeNotifier {
+  void resetAccount() {
+    _cardNum = _balance = _getBalanceDate = _getBalanceHisDate = _auth = null;
+    _detailEntity = null;
+    notifyListeners();
+  }
+
   Cumt cumt = Cumt.getInstance();
   String? _cardNum; // 卡号
   String? _balance; // 余额
@@ -25,8 +32,10 @@ class BalanceProvider extends ChangeNotifier {
   String? _auth;
 
   Map<BalanceRequestType, dynamic> urls = {
-    BalanceRequestType.Balance:'https://yktm.cumt.edu.cn/berserker-app/ykt/tsm/getCampusCards?synAccessSource=pc',
-    BalanceRequestType.BalanceHis:'https://yktm.cumt.edu.cn/berserker-search/search/personal/turnover?size=20&current=1&synAccessSource=pc'
+    BalanceRequestType.Balance:
+        'https://yktm.cumt.edu.cn/berserker-app/ykt/tsm/getCampusCards?synAccessSource=pc',
+    BalanceRequestType.BalanceHis:
+        'https://yktm.cumt.edu.cn/berserker-search/search/personal/turnover?size=20&current=1&synAccessSource=pc'
     // BalanceRequestType.Balance: 'http://portal.cumt.edu.cn/ykt/balance',
     // BalanceRequestType.BalanceHis:
     //     'http://portal.cumt.edu.cn/ykt/flow?flow_num=20'
@@ -35,85 +44,77 @@ class BalanceProvider extends ChangeNotifier {
   //校园卡余额
   Future<bool> getBalance({int count = 2}) async {
     // 递归终止
-    if (count == 0) {
+    if (Prefs.password == null || count == 0) {
       return false;
     }
     Response res;
     try {
       //模拟登录融合门户
-      this._auth = await cumt.loginYkt();
-      //获取校园卡原始数据
-      cumt.dio.options.headers['Synjones-Auth'] = this._auth;
-      res = await cumt.dio.get(urls[BalanceRequestType.Balance]);
-      cumt.dio.options.headers.remove("Synjones-Auth");
-      var map = jsonDecode(res.toString());
-      // 提取校园卡基本信息
-      try{
-        cardNum = map['data']['card'][0]['account'];
-      }catch(e){
-        cardNum = "000000_Error";
-      }
-      try{
-        balance = (map['data']['card'][0]['elec_accamt'] / 100.0).toStringAsFixed(2);
-      }catch(e){
-        balance = "0";
-      }
+      final owner = Prefs.username;
+      final auth = await cumt.loginYkt();
+      if (auth.isEmpty || owner != Prefs.username) return false;
+      _auth = auth;
+      res = await cumt.dio.get(urls[BalanceRequestType.Balance],
+          options: Options(headers: {'Synjones-Auth': auth}));
+      if (owner != Prefs.username) return false;
+      final card = jsonDecode(res.toString())['data']['card'][0];
+      if (card['account'] == null || card['elec_accamt'] is! num) return false;
+      cardNum = card['account'].toString();
+      balance = (card['elec_accamt'] / 100.0).toStringAsFixed(2);
       //记录当前时间
       getBalanceDate = DateTime.now().toString().substring(0, 16);
       //发送埋点数据
-      Logger.log('Balance', '余额,成功', {'cardNum': cardNum, 'balance': balance});
+      Logger.log('Balance', '余额,成功');
       //通知页面刷新
       notifyListeners();
       return true;
     } on DioException catch (e) {
-      Logger.log('Balance', '余额,失败', {'cardNum': cardNum, 'balance': balance});
+      Logger.log('Balance', '余额,失败');
       cumt.isLogin = false; // 将模拟登录的锁关闭
-      return getBalance(count: count - 1); // 递归进行网络请求
+      return getBalance(count: count - 1);
+    } catch (_) {
+      return false;
     }
   }
 
   //校园卡流水
   Future<bool> getBalanceHistory(BuildContext context,
-      {bool showToasts = false,int count = 2}) async {
-    if (count==0) {
-      if(showToasts) showToast("获取历史消费信息失败，请尝试下滑刷新");
+      {bool showToasts = false, int count = 2}) async {
+    if (count == 0) {
+      if (showToasts) showToast("获取历史消费信息失败，请尝试下滑刷新");
       return false;
     }
-    cumt.dio.options.headers['Synjones-Auth'] = this._auth;
-    var res = await cumt.dio.get(urls[BalanceRequestType.BalanceHis]);
-    cumt.dio.options.headers.remove("Synjones-Auth");
-    var map = jsonDecode(res.toString());
     try {
+      final owner = Prefs.username;
+      if (owner == null) return false;
+      if (_auth == null && !await getBalance()) return false;
+      if (owner != Prefs.username) return false;
+      final res = await cumt.dio.get(urls[BalanceRequestType.BalanceHis],
+          options: Options(headers: {'Synjones-Auth': _auth}));
+      if (owner != Prefs.username) return false;
+      final map = jsonDecode(res.toString());
       var l1 = [];
-      try{
+      try {
         for (var a in map['data']['records']) {
-          if(a['icon']=='consume'){
+          if (a['icon'] == 'consume') {
             a['tranamt'] = -a['tranamt'];
           }
           l1.add({
             "title": a['resume'],
-            "change": (a['tranamt']/100.0).toStringAsFixed(2),
-            "balance": (a['cardBalance']/100.0).toStringAsFixed(2),
+            "change": (a['tranamt'] / 100.0).toStringAsFixed(2),
+            "balance": (a['cardBalance'] / 100.0).toStringAsFixed(2),
             "time": a['jndatetimeStr']
           });
         }
-      }catch (e){
-        print(e.toString());
-        l1 = [];
-        Future.delayed(Duration(milliseconds: 300),(){
-          return getBalanceHistory(context,count: count-1);
-        });
+      } catch (_) {
+        return false;
       }
       detailEntity = l1;
       getBalanceHisDate = DateTime.now().toString().substring(0, 16);
       notifyListeners();
-      await Logger.log("Balance", "历史,成功", {
-        "timeKey": DateTime.now().toString(),
-        "info": jsonEncode(detailEntity?.toList())
-      });
       return true;
-    } on DioException catch (e) {
-      if (showToasts) showToast("获取校园卡流水失败\n ${e.message.toString()}");
+    } catch (_) {
+      if (showToasts) showToast('未能刷新校园卡流水，请检查校园网和登录状态');
       return false;
     }
     // try {

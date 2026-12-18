@@ -1,8 +1,11 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
+import 'jw_login.dart';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flying_kxz/ui/toast.dart';
 
-import '../Model/prefs.dart';
+import '../model/prefs.dart';
 import 'appbar.dart';
 import 'config.dart';
 import 'dialog.dart';
@@ -18,6 +21,7 @@ class FlyWebViewInApp extends StatefulWidget {
   final String initialUrl;
   final String title;
   final bool? autoLogin;
+  final bool changeJw;
   final List<FlyWebViewAction>? actions;
   final List<Widget> stackChildren;
   final void Function(InAppWebViewController controller, WebUri url)?
@@ -36,6 +40,7 @@ class FlyWebViewInApp extends StatefulWidget {
     this.onWebViewCreated,
     this.actions,
     this.autoLogin = false,
+    this.changeJw = false,
   }) : super(key: key);
 
   @override
@@ -45,6 +50,7 @@ class FlyWebViewInApp extends StatefulWidget {
 class _FlyWebViewState extends State<FlyWebViewInApp> {
   late InAppWebViewController controller;
   bool loadingWeb = false;
+  bool redirected = false;
   double progress = 0;
   String? usernameJw;
   String? passwordJw;
@@ -99,6 +105,7 @@ class _FlyWebViewState extends State<FlyWebViewInApp> {
                 widget.onWebViewCreated!(controller);
               }
               this.controller = controller;
+              if (widget.autoLogin == true) registerJwHandler();
             },
             onLoadStart: (InAppWebViewController controller, WebUri? url) {
               if (url == null) return;
@@ -116,8 +123,21 @@ class _FlyWebViewState extends State<FlyWebViewInApp> {
               });
               // 教务系统自动登录
               if (widget.autoLogin == true) {
-                loginJw(url.rawValue);
+                await loginJw(url.rawValue);
+                if (!mounted) return;
                 loginRh(url.rawValue);
+                final target = Uri.tryParse(widget.initialUrl);
+                if (!redirected &&
+                    !widget.changeJw &&
+                    url.host == 'jwxt.cumt.edu.cn' &&
+                    url.path == '/jwglxt/xtgl/index_initMenu.html' &&
+                    target?.host == url.host &&
+                    const ['N305005', 'N2151', 'N358105']
+                        .contains(target?.queryParameters['gnmkdm'])) {
+                  redirected = true;
+                  await controller.loadUrl(
+                      urlRequest: URLRequest(url: WebUri(widget.initialUrl)));
+                }
               }
               // 记住密码
 
@@ -140,68 +160,75 @@ class _FlyWebViewState extends State<FlyWebViewInApp> {
 
   void loginRh(String? url) async {
     if (url == null) return;
-    if (url.contains("https://authserver.cumt.edu.cn/authserver/login")) {
+    final uri = Uri.tryParse(url);
+    if (Prefs.password != null &&
+        uri?.scheme == 'https' &&
+        uri?.host == 'authserver.cumt.edu.cn' &&
+        uri?.path == '/authserver/login') {
       showToast("正在自动填充账号密码并登录……");
       await evaluateJs(
-          'document.getElementById("username").value = "${Prefs.username}";');
+          'document.getElementById("username").value = ${jsonEncode(Prefs.username)};');
       await evaluateJs(
-          'document.getElementById("password").value = "${Prefs.password}";');
+          'document.getElementById("password").value = ${jsonEncode(Prefs.password)};');
       await evaluateJs('document.getElementById("login_submit").click();');
     }
   }
-  // 添加登录事件监听
-  Future<void> addRememberListener() async {
-    await evaluateJs("""
-            document.getElementById("dl").addEventListener('click', function(event) {
-              var username = document.getElementById("yhm").value;
-              var password = document.getElementById("mm").value;
-              window.flutter_inappwebview.callHandler('inputValueHandler', username, password);
-            });
-              """);
+
+  void registerJwHandler() {
     controller.addJavaScriptHandler(
       handlerName: 'inputValueHandler',
       callback: (args) async {
-        if (args.length != 2) return;
-        String username = args[0];
-        String password = args[1];
-        if (username == "" || password == "") return;
-        this.usernameJw = username;
-        this.passwordJw = password;
+        if (!mounted || args.length != 2 || args[0] is! String ||
+            args[1] is! String) return;
+        final url = await controller.getUrl();
+        if (!mounted || url == null || url.host != JwLogin.host ||
+            url.path != JwLogin.path ||
+            !['http', 'https'].contains(url.scheme)) return;
+        final String user = args[0], pass = args[1];
+        if (user.isEmpty || pass.isEmpty || JwLogin.looksEncrypted(pass)) {
+          usernameJw = passwordJw = null;
+          showToast('请重新输入教务密码');
+          return;
+        }
+        usernameJw = user;
+        passwordJw = pass;
       },
     );
   }
 
-  // 询问是否要记住账号密码
   Future<void> rememberAccount() async {
-    if (usernameJw != null && passwordJw != null) {
-      if (Prefs.passwordJw != passwordJw || Prefs.usernameJw != usernameJw){
-        bool? confirm = await showDialogConfirm(context, title: "是否记住账号密码，下次登录时自动填充？",
-            onConfirm: () {
-              Prefs.usernameJw = usernameJw;
-              Prefs.passwordJw = passwordJw;
-            });
-        if(confirm==true){
-          showToast("🎉已记住此账号！");
-        }
-      }
+    final user = usernameJw, pass = passwordJw;
+    usernameJw = passwordJw = null;
+    if (user == null || pass == null || JwLogin.looksEncrypted(pass) ||
+        (Prefs.passwordJw == pass && Prefs.usernameJw == user)) return;
+    final confirm = await showDialogConfirm(context,
+        title: "是否记住账号密码，下次登录时自动填充？");
+    if (mounted && confirm == true) {
+      Prefs.usernameJw = user;
+      Prefs.passwordJw = pass;
+      showToast("🎉已记住此账号！");
     }
   }
 
-  // 教务系统账号密码自动填充
-  void loginJw(String? url) async {
-    if (url == null) return;
-    if (url.contains("http://jwxt.cumt.edu.cn/jwglxt/xtgl/login_slogin.html")) {
-      await evaluateJs('document.getElementById("yhm").value = "${Prefs.usernameJw??Prefs.username}";');
-      if(Prefs.passwordJw!=null){
-        await evaluateJs('document.getElementById("mm").value = "${Prefs.passwordJw}";');
-      }
-      await addRememberListener();
-    }
-    if (url.contains("http://jwxt.cumt.edu.cn/jwglxt") && !url.contains("jwglxt/xtgl")) {
+  Future<void> loginJw(String? url) async {
+    final uri = Uri.tryParse(url ?? '');
+    if (uri == null || uri.host != JwLogin.host ||
+        !['http', 'https'].contains(uri.scheme)) return;
+    if (uri.path == JwLogin.path) {
+      usernameJw = passwordJw = null;
+      final cleared = await JwLogin.cleanCache();
+      if (!mounted) return;
+      if (cleared) showToast('已清除异常教务密码，请重新输入一次');
+      await evaluateJs(JwLogin.script(
+          widget.changeJw ? null : Prefs.usernameJw ?? Prefs.username,
+          widget.changeJw ? null : Prefs.passwordJw));
+    } else if (uri.path == '/jwglxt/xtgl/index_initMenu.html' ||
+        uri.path.startsWith('/jwglxt/cjcx/') ||
+        uri.path.startsWith('/jwglxt/kbcx/') ||
+        uri.path.startsWith('/jwglxt/kwgl/')) {
       await rememberAccount();
     }
   }
-
   // 删除所有Cookie
   Future<void> _deleteAllCookies() async {
     CookieManager cookieManager = CookieManager.instance();

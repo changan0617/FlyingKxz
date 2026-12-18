@@ -1,3 +1,4 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -26,7 +27,7 @@ class _DiyPageState extends State<DiyPage> with AutomaticKeepAliveClientMixin,Si
   @override
   void initState() {
     super.initState();
-    Logger.log("Diy", "初始化", {});
+    Logger.log("Diy", "初始化");
   }
 
   @override

@@ -1,11 +1,11 @@
-import 'dart:io';
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
+import 'package:flying_kxz/cumt/service_rules.dart';
 import 'package:bot_toast/bot_toast.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flying_kxz/Model/prefs.dart';
+import 'package:flying_kxz/model/prefs.dart';
 import 'package:flying_kxz/pages/background/background_provider.dart';
 import 'package:flying_kxz/pages/login_page.dart';
 import 'package:flying_kxz/pages/navigator_page.dart';
@@ -16,7 +16,7 @@ import 'package:package_info/package_info.dart';
 import 'package:provider/provider.dart';
 import 'package:universal_platform/universal_platform.dart';
 
-import 'Model/global.dart';
+import 'model/global.dart';
 import 'cumt/cumt.dart';
 import 'ui/ui.dart';
 
@@ -25,13 +25,13 @@ void main() {
   _ifAndroidSetStatusBarTransparent();
   Future.wait([
     Prefs.init(),
+    CumtLoginPrefs.init(),
   ]).whenComplete(() {
-    if (Prefs.password == null) {
+    if (Prefs.password == null && !Prefs.localMode) {
       Global.clearPrefsData();
     }
     initConfigInfo();
     ThemeProvider.init(); // 初始化主题
-    CumtLoginPrefs.init(); //初始化校园网登录模块
     Cumt.getInstance().init(); //初始化爬虫模块
     runApp(MyApp()); //启动App
   });
@@ -99,14 +99,20 @@ class MyApp extends StatelessWidget {
   }
 }
 
-class StartPage extends StatelessWidget {
+class StartPage extends StatefulWidget {
   StartPage({Key? key}) : super(key: key);
 
-  late BackgroundProvider backgroundProvider;
+  @override
+  State<StartPage> createState() => _StartPageState();
+}
 
-  Future<void> initFunc(BuildContext context) async {
+class _StartPageState extends State<StartPage> {
+  Future<void>? _startup;
+
+  Future<void> initFunc(BuildContext context, BackgroundProvider backgroundProvider) async {
     // 获取当前App版本
     PackageInfo packageInfo = await PackageInfo.fromPlatform();
+    if (!context.mounted) return;
     Global.curVersion = packageInfo.version;
     //初始化配置（无需context）
     deviceWidth = 1080;
@@ -123,8 +129,10 @@ class StartPage extends StatelessWidget {
     initSize();
     // 缓存壁纸
     await backgroundProvider.precacheBackground(context);
+    if (!context.mounted) return;
     // 选择跳转
-    if (Prefs.password != null) {
+    if (Prefs.password != null || Prefs.localMode) {
+      ServiceRules.update();
       toNavigatorPage(context);
     } else {
       Global.clearPrefsData();
@@ -134,9 +142,8 @@ class StartPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    backgroundProvider = Provider.of<BackgroundProvider>(context);
     return FutureBuilder(
-      future: initFunc(context),
+      future: _startup ??= initFunc(context, context.read<BackgroundProvider>()),
       builder: (BuildContext context, AsyncSnapshot snapshot) {
         return Scaffold(
           backgroundColor: Colors.white,

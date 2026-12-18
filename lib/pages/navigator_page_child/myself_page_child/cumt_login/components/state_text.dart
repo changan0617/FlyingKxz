@@ -1,4 +1,4 @@
-import 'dart:async';
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 import 'package:flutter/material.dart';
 import 'package:flying_kxz/pages/navigator_page_child/myself_page_child/cumt_login/util/util.dart';
 import 'package:flying_kxz/ui/ui.dart';
@@ -28,33 +28,31 @@ class CumtLoginStateTextState extends State<CumtLoginStateText>
   late String result;
   String oldResult = "";
   late ThemeProvider themeProvider;
-  CumtLoginAccount account = CumtLoginAccount();
+  CumtLoginAccount? _pending;
+  bool _wasInBackground = false;
   late AnimationController _controller;
   late Animation<double> _animation;
-  bool loginLock = false;
   StateTextAnimationDirection direction = StateTextAnimationDirection.down;
   @override
   void didUpdateWidget(covariant CumtLoginStateText oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.defaultText != oldWidget.defaultText) {
       direction = widget.onDirection(oldWidget.defaultText);
-      refreshText(widget.defaultText,);
-      ;
+      refreshText(widget.defaultText);
     }
   }
 
   @override
   void initState() {
     super.initState();
-    result=widget.defaultText;
+    result = widget.defaultText;
     WidgetsBinding.instance.addObserver(this);
     _controller = AnimationController(
       vsync: this,
       duration: Duration(milliseconds: 200),
     );
 
-    _animation = Tween<double>(begin: 0.0, end: 1.0)
-        .animate(_controller.view);
+    _animation = Tween<double>(begin: 0.0, end: 1.0).animate(_controller.view);
     autoLogin();
   }
 
@@ -65,26 +63,35 @@ class CumtLoginStateTextState extends State<CumtLoginStateText>
     _controller.forward();
   }
 
-  void autoLogin() async {
-    if (loginLock) return;
-    loginLock = true;
+  Future<void> autoLogin() async {
+    final account = CumtLoginAccount();
     if (account.isEmpty) {
-      _controller.forward();
+      _pending = null;
+      refreshText(widget.defaultText);
       return;
     }
+    if (account == _pending) return;
+    // 切换账号后可立即开始新请求，旧请求和延时回调都不再更新标题。
+    _pending = account;
     refreshText("正在登录校园网...");
-    var res = await CumtLogin.autoLogin(account: account);
-    Logger.log("CumtLogin", "自动登录", {
-      "username": account.username,
-      "method": account.cumtLoginMethod.name,
-      "location": account.cumtLoginLocation.name,
-      "result":res
-    });
-    await Future.delayed(Duration(milliseconds: 600));
-    refreshText(res);
-    await Future.delayed(Duration(milliseconds: 600));
-    refreshText(widget.defaultText);
-    loginLock = false;
+    try {
+      final response = await CumtLogin.autoLogin(account: account);
+      if (!mounted || !identical(_pending, account)) return;
+      Logger.log("CumtLogin", "自动登录");
+      await Future.delayed(const Duration(milliseconds: 600));
+      if (!mounted ||
+          !identical(_pending, account) ||
+          account != CumtLoginAccount()) return;
+      refreshText(response);
+      await Future.delayed(const Duration(milliseconds: 600));
+    } catch (_) {
+      // 系统网络状态查询也可能失败，仍需允许下次重试。
+    } finally {
+      if (identical(_pending, account)) {
+        _pending = null;
+        if (mounted) refreshText(widget.defaultText);
+      }
+    }
   }
 
   @override
@@ -97,8 +104,12 @@ class CumtLoginStateTextState extends State<CumtLoginStateText>
   /// 生命周期回调
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // 在resumed的时候自动登录校园网
-    if (state == AppLifecycleState.resumed) {
+    // 短暂失焦（如通知栏）无需重新认证。
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
+      _wasInBackground = true;
+    } else if (state == AppLifecycleState.resumed && _wasInBackground) {
+      _wasInBackground = false;
       autoLogin();
     }
   }
@@ -114,17 +125,25 @@ class CumtLoginStateTextState extends State<CumtLoginStateText>
         return Stack(
           children: [
             Transform.translate(
-              offset: Offset(0.0, (-_animation.value * 10)*(direction.index*2-1)),
+              offset: Offset(
+                  0.0, (-_animation.value * 10) * (direction.index * 2 - 1)),
               child: Opacity(
                 opacity: 1 - _animation.value,
-                child: Text(oldResult,style: TextStyle(color: themeProvider.colorNavText),),
+                child: Text(
+                  oldResult,
+                  style: TextStyle(color: themeProvider.colorNavText),
+                ),
               ),
             ),
             Transform.translate(
-              offset: Offset(0.0, (1 - _animation.value) * 10*(direction.index*2-1)),
+              offset: Offset(
+                  0.0, (1 - _animation.value) * 10 * (direction.index * 2 - 1)),
               child: Opacity(
                 opacity: _animation.value,
-                child: Text(result,style: TextStyle(color: themeProvider.colorNavText),),
+                child: Text(
+                  result,
+                  style: TextStyle(color: themeProvider.colorNavText),
+                ),
               ),
             )
           ],

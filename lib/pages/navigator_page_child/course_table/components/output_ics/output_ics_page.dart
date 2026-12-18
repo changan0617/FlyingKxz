@@ -1,10 +1,11 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 
 
 import 'package:dio/dio.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flying_kxz/Model/prefs.dart';
+import 'package:flying_kxz/model/prefs.dart';
 import 'package:flying_kxz/util/logger/log.dart';
 import 'package:flying_kxz/pages/navigator_page_child/course_table/components/output_ics/ics_data.dart';
 import 'package:flying_kxz/pages/navigator_page_child/course_table/utils/course_color.dart';
@@ -45,8 +46,13 @@ class _OutputIcsPageState extends State<OutputIcsPage> {
     list.removeAt(index);
     setState(() {});
   }
+  Future<bool> confirmUpload()async{
+    if(Prefs.username==null){showToast('请先登录融合门户，或选择以文件分享');return false;}
+    return await showDialogConfirm(context,title:'生成或更新日历订阅会将课表上传到矿小助服务器，持有订阅链接的人可能看到课程时间和地点。仅本地导出可选择「以文件分享」。确认上传吗？')==true;
+  }
   //同步日历
   sync()async{
+    if(!await confirmUpload()||!mounted)return;
     showToast('正在同步……');
     if(list.isEmpty){
       showToast('同步失败，列表为空');
@@ -73,6 +79,7 @@ class _OutputIcsPageState extends State<OutputIcsPage> {
   }
   //导出日历
   outCalendar()async{
+    if(!await confirmUpload()||!mounted)return;
     setState(() {
       outLoading = true;
     });
@@ -132,13 +139,13 @@ class _OutputIcsPageState extends State<OutputIcsPage> {
             FlyText.miniTip30('小技巧：使用日历软件(如滴答清单)的url订阅功能，可以实现日历与服务器同步更新哦～(具体步骤请点击"课表还能这么玩？"）',maxLine: 3,),
           ],
         ));
-        Logger.log("OutputIcs", "导出至日历,成功",{});
+        Logger.log("OutputIcs", "导出至日历,成功");
         Future.delayed(Duration(seconds: 5),(){
-          launchUrl(Uri.parse(Prefs.courseIcsUrl!));
+          if(mounted&&Prefs.courseIcsUrl!=null)launchUrl(Uri.parse(Prefs.courseIcsUrl!));
         });
       }else{
         showToast('导出失败${res.toString()}');
-        Logger.log("OutputIcs", "导出至日历,失败",{});
+        Logger.log("OutputIcs", "导出至日历,失败");
         return;
       }
     }on DioError catch(e){
@@ -159,10 +166,10 @@ class _OutputIcsPageState extends State<OutputIcsPage> {
     if(data!=''){
       showToast('成功生成课表文件，分享出去吧～');
       Share.shareXFiles([XFile(data)],);
-      Logger.log("OutputIcs", "以文件分享,成功",{});
+      Logger.log("OutputIcs", "以文件分享,成功");
     }else{
       showToast('文件生成失败');
-      Logger.log("OutputIcs", "以文件分享,失败",{});
+      Logger.log("OutputIcs", "以文件分享,失败");
     }
   }
   @override

@@ -1,3 +1,4 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
@@ -5,19 +6,21 @@ import 'package:flying_kxz/pages/navigator_page_child/myself_page_child/aboutus/
 import 'package:flying_kxz/ui/ui.dart';
 
 //跳转到当前页面
-void toAboutDetailPage(BuildContext context,String qqNumber,DetailInfo info) {
+void toAboutDetailPage(BuildContext context,String? qqNumber, DetailInfo info, {String? avatarAsset}) {
   Navigator.push(
       context,
       CupertinoPageRoute(
-          builder: (context) => AboutDetail(qqNumber: qqNumber,
+          builder: (context) => AboutDetail(avatar: avatarAsset != null
+                  ? Image.asset(avatarAsset, fit: BoxFit.cover)
+                  : Image.network("http://q1.qlogo.cn/g?b=qq&nk=$qqNumber&s=640", fit: BoxFit.cover),
                 detailInfo: info,
               )));
 }
 
 class AboutDetail extends StatelessWidget {
   DetailInfo detailInfo;
-  String qqNumber;
-  AboutDetail({required this.detailInfo,required this.qqNumber, Key? key}) : super(key: key);
+  final Image avatar;
+  AboutDetail({required this.detailInfo,required this.avatar, Key? key}) : super(key: key);
   EdgeInsets margin = EdgeInsets.fromLTRB(spaceCardMarginRL, spaceCardMarginTB,
       spaceCardMarginRL, spaceCardMarginTB);
 
@@ -51,9 +54,7 @@ class AboutDetail extends StatelessWidget {
                     width: fontSizeMain40*5,
                     height: fontSizeMain40*5,
                     child: ClipOval(
-                      child: Image.network("http://q1.qlogo.cn/g?b=qq&nk=$qqNumber&s=640",
-                        fit: BoxFit.cover,
-                      ),
+                      child: avatar,
                     ),
                   ),
                 ],

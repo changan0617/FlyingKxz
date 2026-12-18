@@ -1,6 +1,7 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flying_kxz/Model/prefs.dart';
+import 'package:flying_kxz/model/prefs.dart';
 import 'package:flying_kxz/cumt/cumt.dart';
 import 'package:flying_kxz/pages/navigator_page_child/diy_page_child/book/search/book_page.dart';
 import 'package:flying_kxz/pages/navigator_page_child/diy_page_child/book/spider.dart';
@@ -17,7 +18,7 @@ toNewBookPage(BuildContext context) {
   Navigator.of(context).push(CupertinoPageRoute(builder: (context) {
     return NewBookPage();
   }));
-  Logger.log('Book', '进入', {});
+  Logger.log('Book', '进入');
 }
 
 class NewBookPage extends StatefulWidget {

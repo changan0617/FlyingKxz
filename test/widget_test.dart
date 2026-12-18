@@ -1,14 +1,19 @@
-
-
-import 'dart:io';
-
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider/path_provider.dart';
 
-
 void main() {
-  test("test", () async {
-    Directory appDocDir = await getApplicationDocumentsDirectory();
-    print(appDocDir.path);
+  testWidgets('本地文件目录使用系统提供的应用文档路径', (tester) async {
+    const channel = MethodChannel('plugins.flutter.io/path_provider');
+    const path = '/mock/app/documents';
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      (call) async {
+        expect(call.method, 'getApplicationDocumentsDirectory');
+        return path;
+      },
+    );
+    expect((await getApplicationDocumentsDirectory()).path, path);
   });
 }

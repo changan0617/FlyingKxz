@@ -1,5 +1,9 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
+import 'package:flying_kxz/cumt/service_rules.dart';
 //"我的"页面
 import 'dart:io';
+import 'myself_page_child/accounts.dart';
+import 'package:flutter_inappwebview/flutter_inappwebview.dart' show CookieManager;
 
 import 'package:community_material_icon/community_material_icon.dart';
 import 'package:flutter/cupertino.dart';
@@ -7,7 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fluttericon/linearicons_free_icons.dart';
-import 'package:flying_kxz/Model/prefs.dart';
+import 'package:flying_kxz/model/prefs.dart';
 import 'package:flying_kxz/cumt/cumt.dart';
 import 'package:flying_kxz/pages/background/background_provider.dart';
 import 'package:flying_kxz/pages/navigator_page_child/diy_page_child/book/spider.dart';
@@ -43,14 +47,20 @@ class _MyselfPageState extends State<MyselfPage>
   void initState() {
     super.initState();
     cumt = Cumt.getInstance();
-    Logger.log("Myself", "初始化", {});
+    Logger.log("Myself", "初始化");
   }
 
   // 退出登录
   void _signOut() async {
-    Logger.log("Myself", "退出登录", {});
+    Logger.log("Myself", "退出登录");
     BookSpider.dispose();
-    await Future.wait<dynamic>([cumt.clearCookie(),Prefs.prefs!.clear(),cumt.init()]);
+    await CookieManager.instance().deleteAllCookies();
+    cumt.replacePortal(null,'','');
+    await Prefs.prefs!.clear();
+    BackgroundProvider.backgroundPath=null;
+    if(!mounted)return;
+    context.read<PowerProvider>().resetAccount();
+    context.read<BalanceProvider>().resetAccount();
     toLoginPage(context);
   }
 
@@ -67,7 +77,7 @@ class _MyselfPageState extends State<MyselfPage>
           .post("https://user.kxz.atcumt.com/admin/version_new", data: {
         'data': text,
       });
-      Logger.log('Myself', '反馈', {"feedback": text});
+      Logger.log('Myself', '反馈');
     }
   }
 
@@ -252,8 +262,9 @@ class _MyselfPageState extends State<MyselfPage>
     );
   }
 
+  final _settingsKey = GlobalKey();
   Widget _container1() {
-    return _buttonList(children: <Widget>[
+    return FlyContainer(child:KeyedSubtree(key:_settingsKey,child:Column(children: <Widget>[
       FlyFlexibleButton(
         icon: Icons.language_outlined,
         title: '校园网自动登录',
@@ -269,7 +280,7 @@ class _MyselfPageState extends State<MyselfPage>
         icon: LineariconsFree.shirt,
         secondChild: _buildPersonalise(),
       ),
-    ]);
+    ])));
   }
 
   Widget _container2() {
@@ -287,6 +298,14 @@ class _MyselfPageState extends State<MyselfPage>
       //分享App
       _myselfIconTitleButton(
           icon: Icons.feedback_outlined,
+          title: '校园服务规则',onTap:()async{
+            final n=await ServiceRules.update(force:true);
+            if(!mounted)return;
+            showDialog(context:context,builder:(c)=>AlertDialog(title:Text('已验证更新 $n/2 项'),
+              content:Text(ServiceRules.summary+'\n\n未更新的项目继续使用已验证缓存或内置设置。'),
+              actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('知道了'))]));
+          }),
+      _myselfIconTitleButton(icon:Icons.chat_bubble_outline,
           title: '联系我们',
           onTap: () => FlyDialogDIYShow(context, content: InvitePage())),
       UniversalPlatform.isIOS
@@ -301,7 +320,11 @@ class _MyselfPageState extends State<MyselfPage>
   Widget _container3() {
     return _buttonList(children: [
       _myselfIconTitleButton(
-          icon: Icons.logout, title: "退出登录", onTap: () => _willSignOut(context))
+          icon: Icons.manage_accounts_outlined,title:'账号管理',onTap:()async{
+            await Navigator.push(context,CupertinoPageRoute(builder:(_)=>const Accounts()));
+            if(mounted)setState((){});
+          }),
+      _myselfIconTitleButton(icon: Icons.logout, title: "清空本机数据并退出" , onTap: () => _willSignOut(context))
     ]);
   }
 
@@ -311,6 +334,9 @@ class _MyselfPageState extends State<MyselfPage>
           EdgeInsets.fromLTRB(spaceCardPaddingRL, 0, spaceCardPaddingRL, 0),
       child: Wrap(
         children: [
+          _buildDiyButton('柔光玻璃',child:_buildSwitch(themeProvider.softGlass,
+              onChanged:(value)=>themeProvider.softGlass=value)),
+          _buildDiyButton('跟随系统',child:_buildSwitch(themeProvider.followSystem,onChanged:(v)=>themeProvider.followSystem=v)),
           _buildDiyButton("简约白",
               child: _buildSwitch(themeProvider.simpleMode, onChanged: (v) {
                 setState(() {
@@ -326,6 +352,7 @@ class _MyselfPageState extends State<MyselfPage>
           !UniversalPlatform.isWindows
               ? Wrap(
                   children: [
+                    _buildDiyButton('青蓝背景',child:_buildSwitch(themeProvider.aqua,onChanged:(v)=>themeProvider.aqua=v)),
                     _buildDiyButton("更换背景",
                         onTap: () => backgroundProvider.setBackgroundImage(),
                         child: Row(
@@ -339,6 +366,14 @@ class _MyselfPageState extends State<MyselfPage>
                             )
                           ],
                         )),
+                    if(backgroundProvider.recent.isNotEmpty)
+                      _buildDiyButton('最近背景',child:Row(mainAxisSize:MainAxisSize.min,children:[
+                        for(final path in backgroundProvider.recent)GestureDetector(
+                          onTap:()=>backgroundProvider.selectBackground(path),
+                          child:Padding(padding:const EdgeInsets.all(3),child:ClipRRect(borderRadius:BorderRadius.circular(6),
+                            child:Image.file(File(path),width:36,height:36,fit:BoxFit.cover,cacheWidth:100,
+                              errorBuilder:(_,__,___)=>const Icon(Icons.broken_image_outlined)))))
+                      ])),
                     _buildDiyButton("背景透明",
                         child: _buildSliver(themeProvider.transBack,
                             onChanged: (v) {
@@ -347,7 +382,7 @@ class _MyselfPageState extends State<MyselfPage>
                     _buildDiyButton("背景模糊",
                         child: _buildSliver(themeProvider.blurBack, max: 30.0,
                             onChanged: (v) {
-                          themeProvider.blurBack = v;
+                          themeProvider.aqua=false;themeProvider.blurBack = v;
                         })),
                     _buildDiyButton("卡片透明",
                         child: _buildSliver(themeProvider.transCard,
@@ -567,7 +602,7 @@ class _MyselfPageState extends State<MyselfPage>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: <Widget>[
-                  HeaderWelcomeText(title: title, name: Prefs.name??'', style: TextStyle(
+                  HeaderWelcomeText(key:ValueKey(Prefs.username),title: title, name: Prefs.name??'', style: TextStyle(
                       color: themeProvider.colorNavText,
                       fontWeight: FontWeight.bold,
                       fontSize: ScreenUtil().setSp(60)),),
@@ -619,9 +654,11 @@ class _HeaderWelcomeTextState extends State<HeaderWelcomeText> {
   }
 
   refreshIfNone()async{
-    if(this.name==''){
+    if(this.name=='' && Prefs.username!=null){
+      final user=Prefs.username;
       await Cumt.getInstance().loginDefault();
       var res = await Cumt.getInstance().getNamePhone();
+      if(!mounted||Prefs.username!=user)return;
       setState(() {
         this.name = res['name'];
       });

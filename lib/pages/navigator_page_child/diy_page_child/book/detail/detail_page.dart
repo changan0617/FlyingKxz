@@ -1,3 +1,4 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -13,7 +14,7 @@ import 'entity.dart';
 void toBookDetailPage(BuildContext context,String? url,String? bookName) {
   Navigator.push(
       context, CupertinoPageRoute(builder: (context) => BookDetailPage(url: url,bookName: bookName,)));
-  Logger.log('Book', '查看图书详情',{"bookName":bookName});
+  Logger.log('Book', '查看图书详情');
 
 }
 class BookDetailPage extends StatefulWidget {

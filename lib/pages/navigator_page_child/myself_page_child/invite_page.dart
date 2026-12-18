@@ -1,3 +1,4 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -83,7 +84,7 @@ class InvitePage extends StatelessWidget {
             button("矿小助官网", imageAsset: "images/logoWhite.png",color: colorMain, onTap: () {
               Clipboard.setData(ClipboardData(text: "http://kxz.atcumt.com/"));
               showToast("已复制到粘贴板，快分享给好友吧~");
-              Logger.log("Invite", "分享", {"type": "官网"});
+              Logger.log("Invite", "分享");
             }),
             //分享群号
             buildQQCard(title: "QQ交流群-1群", qqNumber: '839372371'),
@@ -100,7 +101,7 @@ class InvitePage extends StatelessWidget {
     return button(title,color: Colors.blue,iconData: MdiIcons.qqchat,onTap: (){
       Clipboard.setData(ClipboardData(text: qqNumber));
       showToast("已复制到粘贴板，快分享给好友吧~");
-      Logger.log("Invite", "分享", {"type": "QQ群"});
+      Logger.log("Invite", "分享");
     });
   }
 }

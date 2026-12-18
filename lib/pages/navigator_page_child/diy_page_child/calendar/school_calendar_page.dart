@@ -1,3 +1,4 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flying_kxz/util/logger/log.dart';
@@ -11,7 +12,7 @@ import '../../../navigator_page.dart';
 void toSchoolCalendarPage(BuildContext context) {
   Navigator.push(
       context, CupertinoPageRoute(builder: (context) => SchoolCalendarPage()));
-  Logger.log('SchoolCalendar', '进入',{});
+  Logger.log('SchoolCalendar', '进入');
 }
 
 class SchoolCalendarPage extends StatelessWidget {

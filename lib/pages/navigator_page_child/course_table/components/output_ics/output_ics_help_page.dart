@@ -1,3 +1,4 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flying_kxz/util/logger/log.dart';
@@ -125,6 +126,6 @@ class _IcsHelpPageState extends State<IcsHelpPage> {
   @override
   void initState() {
     super.initState();
-    Logger.log("OutputIcsHelp", "进入", {});
+    Logger.log("OutputIcsHelp", "进入");
   }
 }

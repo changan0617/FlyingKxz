@@ -1,3 +1,4 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 import 'package:flutter/cupertino.dart';
 
 import '../components/received_message_screen.dart';
@@ -5,6 +6,27 @@ import 'link_card.dart';
 
 class DetailInfo{
   late List<Widget> info;
+  static const fcaAvatar = "images/volunteer_fca.jpg";
+
+  DetailInfo.fca() {
+    info = [
+      ReceivedMessageScreen(message: "👋 你好呀～"),
+      ReceivedMessageScreen(message: "⚙️ 我是付长安，来自机械工程专业24级10班，你也可以叫我「躯壳」。"),
+      ReceivedMessageScreen(message: "💭 坦白地说，作为一名非软件专业的学生，我对软件开发几乎一窍不通。"),
+      ReceivedMessageScreen(message: "✨ 曾经，技术是横在想法与现实之间的一道门槛，而 AI 让我有了跨过它的可能。"),
+      ReceivedMessageScreen(message: "🤖 你现在使用的这个版本，便是我在 GPT-6.3 Astra 的协助下完成的。"),
+      ReceivedMessageScreen(message: "🌱 或许技术尚显稚嫩，但希望我的一些小小改动，能让你的校园生活更加便捷、舒适。"),
+      ReceivedMessageScreen(
+        message: "💻 这是我的 GitHub，记录着我借助 AI 将想法变为现实的过程，欢迎来逛逛～",
+        linkModel: AboutLinkModel("https://github.com/changan0617",
+            "changan0617", "机械工程学生｜AI 探索者"),
+      ),
+      ReceivedMessageScreen(
+        message: "🐧 我的 QQ，欢迎交流想法，也欢迎提出使用过程中的建议～",
+        linkModel: AboutLinkModel.qq("1772409170", "躯壳", "心有所想，便有所往。"),
+      ),
+    ];
+  }
   DetailInfo.mjt(){
     info = [
       ReceivedMessageScreen(message: "👋你好呀～"),

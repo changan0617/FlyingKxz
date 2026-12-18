@@ -1,3 +1,4 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 //关于我们
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -108,6 +109,16 @@ class _AboutPageState extends State<AboutPage> {
                               subTitle: "19级信安3班",
                               qqNumber: "1651711016",
                               onTap: ()=>toAboutDetailPage(context,"1651711016",DetailInfo.lcy())),
+                        ]),
+                        _buildUnit("志愿者组", "点击卡片查看详情", children: [
+                          _buildButton(
+                            title: "付长安",
+                            subTitle: "24级机械10班",
+                            imageResource: DetailInfo.fcaAvatar,
+                            onTap: () => toAboutDetailPage(
+                                context, null, DetailInfo.fca(),
+                                avatarAsset: DetailInfo.fcaAvatar),
+                          ),
                         ]),
                         _buildUnit('反馈群', "点击卡片可复制群号", children: [
                           _buildButton(
@@ -263,8 +274,9 @@ class _AboutPageState extends State<AboutPage> {
             ],
           ),
         ),
-        Wrap(
-          children: children,
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Wrap(children: children),
         ),
       ],
     );

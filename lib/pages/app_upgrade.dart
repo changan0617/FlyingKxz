@@ -1,11 +1,12 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flying_kxz/Model/global.dart';
-import 'package:flying_kxz/Model/prefs.dart';
+import 'package:flying_kxz/model/global.dart';
+import 'package:flying_kxz/model/prefs.dart';
 import 'package:flying_kxz/ui/ui.dart';
 import 'package:package_info/package_info.dart';
 import 'package:universal_platform/universal_platform.dart';

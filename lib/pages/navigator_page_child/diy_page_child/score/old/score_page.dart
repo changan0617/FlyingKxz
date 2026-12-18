@@ -1,8 +1,9 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flying_kxz/Model/global.dart';
-import 'package:flying_kxz/Model/prefs.dart';
+import 'package:flying_kxz/model/global.dart';
+import 'package:flying_kxz/model/prefs.dart';
 import 'package:flying_kxz/pages/navigator_page_child/diy_page_child/score/old/score_info.dart';
 import 'package:flying_kxz/pages/navigator_page_child/diy_page_child/score/old/score_map.dart';
 import 'package:flying_kxz/ui/ui.dart';
@@ -20,7 +21,7 @@ void toScorePage(BuildContext context) {
       context,
       CupertinoPageRoute(
           builder: (context) => ScorePage()));
-  Logger.log('Score', '进入',{});
+  Logger.log('Score', '进入');
 }
 
 class ScorePage extends StatefulWidget {
@@ -63,7 +64,7 @@ class _ScorePageState extends State<ScorePage>
         context, CupertinoPageRoute(builder: (context) => ImportScorePage()));
     if (result == null || result.isEmpty) return;
     _show(result);
-    Logger.log("Score", "提取,成功", {"info": SecurityUtil.base64Encode(result.toString())});
+    Logger.log("Score", "提取,成功");
   }
 
   _show(dynamic json) async {

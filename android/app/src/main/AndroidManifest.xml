@@ -1,7 +1,8 @@
+<!-- Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.atcumt.kxz">
+    package="com.atcumt.kdz">
    <application
-        android:label="矿小助"
+        android:label="矿大助"
         android:networkSecurityConfig="@xml/network_security_config"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

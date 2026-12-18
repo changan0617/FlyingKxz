@@ -1,12 +1,14 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
+import 'dart:convert';
 import 'package:flutter_js/flutter_js.dart';
 
 
 String pwdAes(String password, String salt) {
-  List<String> list = ['Hello', 'World'];
+
   final js = getJavascriptRuntime();
   String result = js.evaluate('''
   ${_js}
-  encryptPassword('$password', '$salt')
+  encryptPassword(${jsonEncode(password)}, ${jsonEncode(salt)})
   ''').stringResult;
   return result;
 }

@@ -1,7 +1,8 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 
 
 //实体类实例汇总
-import 'package:flying_kxz/Model/prefs.dart';
+import 'package:flying_kxz/model/prefs.dart';
 import 'package:flying_kxz/pages/navigator_page_child/diy_page_child/score/old/score_info.dart';
 
 import '../pages/navigator_page_child/diy_page_child/book/detail/entity.dart';

@@ -1,3 +1,4 @@
+// Modified by changan0617 for the independent FlyingKxz fork. See CHANGES.md.
 import 'package:flutter/cupertino.dart';
 import 'package:flying_kxz/pages/navigator_page_child/course_table/components/point_components/point_array.dart';
 import 'package:flying_kxz/pages/navigator_page_child/course_table/components/point_components/point_matrix.dart';
@@ -28,10 +29,11 @@ class PointMainState extends State<PointMain> {
   @override
   Widget build(BuildContext context) {
     themeProvider = Provider.of<ThemeProvider>(context);
-    courseProvider = Provider.of<CourseProvider>(context);
+    courseProvider = context.read<CourseProvider>();
 
     return Container(
       height: double.infinity,
+      padding:const EdgeInsets.only(top:37,right:4,left:2),
       child: Row(
         children: [
           AnimatedCrossFade(
@@ -47,7 +49,7 @@ class PointMainState extends State<PointMain> {
             firstCurve: Curves.easeOutCubic,
             secondCurve: Curves.easeOutCubic,
             sizeCurve: Curves.easeOutCubic,
-            firstChild: PointMatrix(key:pointAreaKey),
+            firstChild: PointMatrix(key:pointAreaKey, visible: showRight),
             secondChild: Container(),
             duration: Duration(milliseconds: 200),
             crossFadeState: showRight?CrossFadeState.showFirst:CrossFadeState.showSecond,
